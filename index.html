@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Định luật Charles (Tiết 3) - Bảng điều khiển bài học</title>
+  <style>
+    :root {
+      --bg-dark: #060b19;
+      --bg-card: rgba(15, 25, 48, 0.85);
+      --border-glow: rgba(56, 189, 248, 0.35);
+      --cyan: #38bdf8;
+      --blue: #3b82f6;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --purple: #a855f7;
+      --rose: #f43f5e;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden; /* Tuyệt đối không cuộn chuột */
+      background: radial-gradient(circle at 50% 0%, #112247 0%, var(--bg-dark) 75%);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Background Grid HUD */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image: 
+        linear-gradient(rgba(56, 189, 248, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.05) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Header */
+    header {
+      position: relative;
+      z-index: 1;
+      height: 12vh;
+      min-height: 70px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 3vw;
+      border-bottom: 1px solid var(--border-glow);
+      background: rgba(6, 11, 25, 0.7);
+      backdrop-filter: blur(8px);
+    }
+
+    .title-group h1 {
+      font-size: clamp(1.5rem, 2.5vw, 2.3rem);
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      background: linear-gradient(90deg, #ffffff, #38bdf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .title-group p {
+      font-size: clamp(0.85rem, 1.1vw, 1.05rem);
+      color: var(--cyan);
+      font-weight: 600;
+      letter-spacing: 0.5px;
+    }
+
+    .badge-hud {
+      padding: 8px 16px;
+      border: 1px solid var(--cyan);
+      border-radius: 999px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.1);
+      box-shadow: 0 0 15px rgba(56, 189, 248, 0.2);
+    }
+
+    /* Main Grid Layout */
+    main {
+      position: relative;
+      z-index: 1;
+      height: 88vh;
+      padding: 2.2vh 3vw;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+      gap: 2vh 1.8vw;
+    }
+
+    /* Hoạt động 4 chiếm 2 cột ở hàng dưới để chứa gọn 3 nút con */
+    .card-hd4 {
+      grid-column: span 2;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-glow);
+      border-radius: 16px;
+      padding: 2vh 1.6vw;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .card:hover {
+      border-color: var(--cyan);
+      transform: translateY(-2px);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 1vh;
+    }
+
+    .act-num {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1.15rem;
+      flex-shrink: 0;
+      color: #fff;
+    }
+
+    .c1 .act-num { background: linear-gradient(135deg, #f43f5e, #fb7185); }
+    .c2 .act-num { background: linear-gradient(135deg, #f59e0b, #fbbf24); color: #0f172a; }
+    .c3 .act-num { background: linear-gradient(135deg, #10b981, #34d399); color: #0f172a; }
+    .c4 .act-num { background: linear-gradient(135deg, #3b82f6, #38bdf8); }
+    .c5 .act-num { background: linear-gradient(135deg, #a855f7, #c084fc); }
+
+    .card-title {
+      font-size: clamp(1.1rem, 1.45vw, 1.45rem);
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .card-desc {
+      font-size: clamp(0.88rem, 1.05vw, 1.05rem);
+      color: var(--text-muted);
+      line-height: 1.4;
+      margin-bottom: 1.2vh;
+    }
+
+    /* Buttons */
+    .btn-group {
+      display: flex;
+      flex-direction: column;
+      gap: 1.1vh;
+      margin-top: auto;
+    }
+
+    .btn-group-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1vw;
+      margin-top: auto;
+    }
+
+    .btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      padding: 1.4vh 1.2vw;
+      border-radius: 12px;
+      font-size: clamp(0.95rem, 1.15vw, 1.15rem);
+      font-weight: 700;
+      color: #fff;
+      text-align: center;
+      transition: all 0.2s ease;
+      line-height: 1.3;
+    }
+
+    .btn:hover {
+      filter: brightness(1.12);
+      transform: scale(1.015);
+    }
+
+    .btn-rose { background: linear-gradient(135deg, #e11d48, #f43f5e); box-shadow: 0 4px 15px rgba(244, 63, 94, 0.35); }
+    .btn-amber { background: linear-gradient(135deg, #d97706, #f59e0b); color: #090d16; box-shadow: 0 4px 15px rgba(245, 158, 11, 0.35); }
+    .btn-emerald { background: linear-gradient(135deg, #059669, #10b981); box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3); }
+    .btn-teal { background: linear-gradient(135deg, #0284c7, #0ea5e9); box-shadow: 0 4px 15px rgba(14, 165, 233, 0.3); }
+    .btn-blue { background: linear-gradient(135deg, #1d4ed8, #3b82f6); border: 1px solid rgba(255,255,255,0.15); flex-direction: column; padding: 1.8vh 1vw; }
+    .btn-purple { background: linear-gradient(135deg, #7e22ce, #a855f7); box-shadow: 0 4px 15px rgba(168, 85, 247, 0.35); }
+
+    .btn-sub {
+      font-size: 0.82rem;
+      font-weight: 500;
+      opacity: 0.9;
+    }
+
+    /* Modals */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 7, 18, 0.92);
+      backdrop-filter: blur(10px);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 2vh 2vw;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 94vw;
+      height: 92vh;
+      background: #0b132b;
+      border: 1.5px solid var(--cyan);
+      border-radius: 20px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 0 40px rgba(56, 189, 248, 0.25);
+    }
+
+    .modal-top {
+      height: 9vh;
+      padding: 0 2vw;
+      background: #0f172a;
+      border-bottom: 1px solid var(--border-glow);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-top h2 {
+      font-size: 1.45rem;
+      color: var(--cyan);
+    }
+
+    .modal-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .timer-pill {
+      background: rgba(245, 158, 11, 0.15);
+      border: 1.5px solid var(--amber);
+      color: var(--amber);
+      padding: 6px 18px;
+      border-radius: 999px;
+      font-size: 1.35rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .timer-pill.danger {
+      background: rgba(244, 63, 94, 0.2);
+      border-color: var(--rose);
+      color: var(--rose);
+      animation: pulse 0.8s infinite;
+    }
+
+    @keyframes pulse {
+      50% { opacity: 0.5; }
+    }
+
+    .ctrl-btn {
+      padding: 8px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border-glow);
+      background: #1e293b;
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+
+    .ctrl-btn:hover { background: #334155; }
+    .ctrl-close { background: #be123c; border-color: #f43f5e; }
+    .ctrl-close:hover { background: #e11d48; }
+
+    /* Mindmap Canvas Area */
+    .mindmap-stage {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2vh 2vw;
+    }
+
+    .mindmap-grid {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1.1fr 1fr;
+      grid-template-rows: repeat(3, 1fr);
+      gap: 2vh 2vw;
+      align-items: center;
+    }
+
+    .mm-center {
+      grid-column: 2;
+      grid-row: 1 / 4;
+      justify-self: center;
+      width: 240px;
+      height: 240px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #0284c7, #1e3a8a);
+      border: 4px solid #38bdf8;
+      box-shadow: 0 0 35px rgba(56, 189, 248, 0.5);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 16px;
+      z-index: 2;
+    }
+
+    .mm-center span {
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #bae6fd;
+    }
+
+    .mm-center strong {
+      font-size: 1.75rem;
+      line-height: 1.2;
+      margin-top: 4px;
+    }
+
+    .mm-branch {
+      background: rgba(30, 41, 59, 0.92);
+      border-left: 6px solid var(--cyan);
+      border-radius: 14px;
+      padding: 1.8vh 1.4vw;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.35);
+      transition: all 0.4s ease;
+    }
+
+    .mm-branch h3 {
+      font-size: 1rem;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+      letter-spacing: 0.5px;
+    }
+
+    .mm-branch p {
+      font-size: clamp(1.1rem, 1.35vw, 1.4rem);
+      font-weight: 700;
+      color: #fff;
+      line-height: 1.35;
+    }
+
+    .b1 { grid-column: 1; grid-row: 1; border-color: #f43f5e; }
+    .b1 h3 { color: #fb7185; }
+    .b2 { grid-column: 1; grid-row: 2; border-color: #f59e0b; }
+    .b2 h3 { color: #fbbf24; }
+    .b3 { grid-column: 1; grid-row: 3; border-color: #10b981; }
+    .b3 h3 { color: #34d399; }
+    .b4 { grid-column: 3; grid-row: 1; border-color: #38bdf8; }
+    .b4 h3 { color: #38bdf8; }
+    .b5 { grid-column: 3; grid-row: 3; border-color: #a855f7; }
+    .b5 h3 { color: #c084fc; }
+
+    /* Hidden state when 30s expires */
+    .mindmap-grid.hidden-mode .mm-branch {
+      filter: blur(18px);
+      opacity: 0.15;
+      user-select: none;
+    }
+
+    .hidden-banner {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .mindmap-grid.hidden-mode + .hidden-banner {
+      display: flex;
+    }
+
+    .hidden-banner h2 {
+      font-size: 2.6rem;
+      color: var(--amber);
+      text-shadow: 0 4px 20px rgba(0,0,0,0.9);
+      margin-bottom: 10px;
+    }
+
+    .hidden-banner p {
+      font-size: 1.4rem;
+      color: #fff;
+      background: rgba(15, 23, 42, 0.9);
+      padding: 10px 24px;
+      border-radius: 12px;
+      border: 1px solid var(--amber);
+    }
+
+    /* Image Viewer Modal */
+    .img-stage {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5vh 1.5vw;
+      background: #090d16;
+      overflow: hidden;
+    }
+
+    .img-stage img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      border-radius: 12px;
+      box-shadow: 0 10px 35px rgba(0,0,0,0.6);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="title-group">
+      <p>VẬT LÍ 12 • KHÍ LÍ TƯỞNG</p>
+      <h1>Định luật Charles (Tiết 3)</h1>
+    </div>
+    <div class="badge-hud">TIẾN TRÌNH BÀI HỌC • 5 HOẠT ĐỘNG</div>
+  </header>
+
+  <main>
+    <!-- Hoạt động 1 -->
+    <section class="card c1">
+      <div>
+        <div class="card-header">
+          <div class="act-num">1</div>
+          <h2 class="card-title">Khởi động</h2>
+        </div>
+        <p class="card-desc">Tham gia trò chơi tương tác trực tuyến kiểm tra nhanh kiến thức nền tảng.</p>
+      </div>
+      <div class="btn-group">
+        <a href="https://quizrace-live.vercel.app" target="_blank" rel="noopener" class="btn btn-rose">
+          🚀 Mở QuizRace Live
+        </a>
+      </div>
+    </section>
+
+    <!-- Hoạt động 2 -->
+    <section class="card c2">
+      <div>
+        <div class="card-header">
+          <div class="act-num">2</div>
+          <h2 class="card-title">Tái tạo sơ đồ tư duy thần tốc</h2>
+        </div>
+        <p class="card-desc">Ghi nhớ sơ đồ tư duy trong <strong>30 giây</strong>, sau đó các nhóm lên tái hiện trên bảng.</p>
+      </div>
+      <div class="btn-group">
+        <button onclick="openMindmap()" class="btn btn-amber">
+          ⏱️ Bắt đầu thử thách 30 giây
+        </button>
+      </div>
+    </section>
+
+    <!-- Hoạt động 3 -->
+    <section class="card c3">
+      <div>
+        <div class="card-header">
+          <div class="act-num">3</div>
+          <h2 class="card-title">Thiết bị đo thể tích bình chứa (STEM)</h2>
+        </div>
+        <p class="card-desc">Trình bày sản phẩm thiết kế và vận hành mô hình nhiệt kế khí giọt mực hồng.</p>
+      </div>
+      <div class="btn-group">
+        <button onclick="openDiagram()" class="btn btn-emerald">
+          📐 3a. Bản thiết kế vẽ tay (sodo.png)
+        </button>
+        <a href="https://sites.google.com/view/giotmuc" target="_blank" rel="noopener" class="btn btn-teal">
+          🎮 3b. Trò chơi mô phỏng giọt mực
+        </a>
+      </div>
+    </section>
+
+    <!-- Hoạt động 4 (Span 2 columns) -->
+    <section class="card c4 card-hd4">
+      <div>
+        <div class="card-header">
+          <div class="act-num">4</div>
+          <h2 class="card-title">Nghiên cứu về khí cầu</h2>
+        </div>
+        <p class="card-desc">Vận dụng định luật Charles giải quyết bài toán thực tiễn về điều kiện bay của khinh khí cầu.</p>
+      </div>
+      <div class="btn-group-grid">
+        <a href="https://sites.google.com/view/chungminh-congthuc" target="_blank" rel="noopener" class="btn btn-blue">
+          <span>📝 Chứng minh công thức</span>
+          <span class="btn-sub">D<sub>lạnh</sub>·T<sub>lạnh</sub> = D<sub>nóng</sub>·T<sub>nóng</sub></span>
+        </a>
+        <a href="https://sites.google.com/view/khicau" target="_blank" rel="noopener" class="btn btn-blue">
+          <span>🌡️ Công thức nhiệt độ bay</span>
+          <span class="btn-sub">Tìm T để khí cầu bay lên</span>
+        </a>
+        <a href="https://sites.google.com/view/kirov-airship" target="_blank" rel="noopener" class="btn btn-blue">
+          <span>🎈 Trò chơi Kirov Airship</span>
+          <span class="btn-sub">Xác định nhiệt độ nung nóng</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- Hoạt động 5 -->
+    <section class="card c5">
+      <div>
+        <div class="card-header">
+          <div class="act-num">5</div>
+          <h2 class="card-title">Củng cố (English Quiz)</h2>
+        </div>
+        <p class="card-desc">Luyện tập hệ thống câu hỏi trắc nghiệm Vật lí song ngữ tiếng Anh về định luật Charles.</p>
+      </div>
+      <div class="btn-group">
+        <a href="https://sites.google.com/view/quiz-charles-1" target="_blank" rel="noopener" class="btn btn-purple">
+          🌐 Mở trắc nghiệm tiếng Anh
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL HOẠT ĐỘNG 2: SƠ ĐỒ TƯ DUY 30S -->
+  <div id="mindmapModal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-top">
+        <h2>🧠 SƠ ĐỒ TƯ DUY: ĐỊNH LUẬT CHARLES</h2>
+        <div class="modal-controls">
+          <div id="timerDisplay" class="timer-pill">30s</div>
+          <button onclick="resetMindmap()" class="ctrl-btn">🔄 Chạy lại 30s</button>
+          <button onclick="toggleReveal()" id="revealBtn" class="ctrl-btn">👁️ Ẩn / Hiện đáp án</button>
+          <button onclick="closeMindmap()" class="ctrl-btn ctrl-close">✖ Đóng</button>
+        </div>
+      </div>
+      <div class="mindmap-stage">
+        <div id="mindmapGrid" class="mindmap-grid">
+          <div class="mm-branch b1">
+            <h3>Nhánh 1 • Điều kiện</h3>
+            <p>Quá trình đẳng áp (p = const), khối khí xác định</p>
+          </div>
+          <div class="mm-branch b2">
+            <h3>Nhánh 2 • Biểu thức</h3>
+            <p>V<sub>1</sub> / T<sub>1</sub> = V<sub>2</sub> / T<sub>2</sub></p>
+          </div>
+          <div class="mm-branch b3">
+            <h3>Nhánh 3 • Ứng dụng</h3>
+            <p>Khí cầu, Sự an toàn cho săm xe</p>
+          </div>
+
+          <div class="mm-center">
+            <span>Chủ đề trung tâm</span>
+            <strong>ĐỊNH LUẬT CHARLES</strong>
+          </div>
+
+          <div class="mm-branch b4">
+            <h3>Nhánh 4 • Khái niệm</h3>
+            <p>Khí lí tưởng là khí tuân theo định luật Boyle và Charles</p>
+          </div>
+          <div class="mm-branch b5">
+            <h3>Nhánh 5 • Đồ thị</h3>
+            <p>Đường đẳng áp</p>
+          </div>
+        </div>
+
+        <div class="hidden-banner">
+          <h2>⏰ HẾT 30 GIÂY GHI NHỚ!</h2>
+          <p>Mời đại diện các nhóm lên bảng tái hiện lại sơ đồ tư duy</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL HOẠT ĐỘNG 3A: BẢN THIẾT KẾ VẼ TAY -->
+  <div id="diagramModal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-top">
+        <h2>📐 BẢN THIẾT KẾ CHẾ TẠO NHIỆT KẾ KHÍ (MÔ HÌNH STEM)</h2>
+        <div class="modal-controls">
+          <button onclick="closeDiagram()" class="ctrl-btn ctrl-close">✖ Đóng</button>
+        </div>
+      </div>
+      <div class="img-stage">
+        <img src="sodo.png" alt="Sơ đồ chế tạo nhiệt kế khí bằng chai nhựa và ống silicon" />
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let countdownInterval = null;
+    let timeLeft = 30;
+
+    function openMindmap() {
+      document.getElementById('mindmapModal').classList.add('active');
+      resetMindmap();
+    }
+
+    function closeMindmap() {
+      clearInterval(countdownInterval);
+      document.getElementById('mindmapModal').classList.remove('active');
+    }
+
+    function resetMindmap() {
+      clearInterval(countdownInterval);
+      timeLeft = 30;
+      const grid = document.getElementById('mindmapGrid');
+      const timerEl = document.getElementById('timerDisplay');
+      
+      grid.classList.remove('hidden-mode');
+      timerEl.classList.remove('danger');
+      timerEl.textContent = timeLeft + 's';
+
+      countdownInterval = setInterval(() => {
+        timeLeft--;
+        timerEl.textContent = timeLeft + 's';
+        if (timeLeft <= 5 && timeLeft > 0) {
+          timerEl.classList.add('danger');
+        }
+        if (timeLeft <= 0) {
+          clearInterval(countdownInterval);
+          timerEl.textContent = '0s';
+          grid.classList.add('hidden-mode');
+        }
+      }, 1000);
+    }
+
+    function toggleReveal() {
+      clearInterval(countdownInterval);
+      const grid = document.getElementById('mindmapGrid');
+      grid.classList.toggle('hidden-mode');
+    }
+
+    function openDiagram() {
+      document.getElementById('diagramModal').classList.add('active');
+    }
+
+    function closeDiagram() {
+      document.getElementById('diagramModal').classList.remove('active');
+    }
+
+    // Phím ESC để đóng nhanh cửa sổ trình chiếu
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeMindmap();
+        closeDiagram();
+      }
+    });
+  </script>
+</body>
+</html>
